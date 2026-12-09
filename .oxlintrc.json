@@ -1,0 +1,9 @@
+{
+  "plugins": ["oxc", "typescript", "unicorn", "vitest"],
+  "categories": {
+    "correctness": "error"
+  },
+  "env": {
+    "node": true
+  }
+}
