@@ -2,8 +2,9 @@ import { readFileSync } from 'node:fs';
 import { expect, test } from 'vitest';
 import HexletCode from '../src/index.js';
 
+const template = { name: 'rob', job: 'hexlet', gender: 'm' };
+
 test('builds the example form in the order of the callback calls', () => {
-  const template = { name: 'rob', job: 'hexlet', gender: 'm' };
   const expected = readFileSync(new URL('./__fixtures__/user-form.html', import.meta.url), 'utf8');
 
   const actual = HexletCode.formFor(template, { method: 'post', url: '/users' }, (form) => {
@@ -15,8 +16,16 @@ test('builds the example form in the order of the callback calls', () => {
   expect(actual).toBe(expected.trimEnd());
 });
 
-test('uses the default action and method for an empty form', () => {
-  expect(HexletCode.formFor({})).toBe('<form action="#" method="get"></form>');
+test.each([
+  ['default attributes', {}, '<form action="#" method="post"></form>'],
+  ['a custom URL', { url: '/users' }, '<form action="/users" method="post"></form>'],
+  ['an explicit method', { method: 'get' }, '<form action="#" method="get"></form>'],
+])('renders an empty form with %s', (_description, options, expected) => {
+  expect(HexletCode.formFor(template, options, () => undefined)).toBe(expected);
+});
+
+test('uses defaults when options and callback are omitted', () => {
+  expect(HexletCode.formFor(template)).toBe('<form action="#" method="post"></form>');
 });
 
 test('escapes field names and values in labels, textareas and attributes', () => {

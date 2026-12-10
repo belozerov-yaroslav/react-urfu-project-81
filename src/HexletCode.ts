@@ -45,7 +45,7 @@ class FormBuilder<Template extends object> {
 export default class HexletCode {
   static formFor<Template extends object>(
     template: Template,
-    { method = 'get', url = '#' }: FormOptions = {},
+    { method = 'post', url = '#' }: FormOptions = {},
     build?: (form: Pick<FormBuilder<Template>, 'input' | 'submit'>) => void,
   ): string {
     const form = new FormBuilder(template);
