@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest';
-import { Tag } from '../src/index.js';
+import { Tag } from '@hexlet/code';
 
 test.each([
   ['br', new Tag('br'), '<br>'],
