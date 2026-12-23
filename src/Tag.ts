@@ -17,7 +17,7 @@ const voidTags = new Set([
   'wbr',
 ]);
 
-type Attributes = Record<string, string | number>;
+export type Attributes = Record<string, string | number>;
 
 export default class Tag {
   constructor(

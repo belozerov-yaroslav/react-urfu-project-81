@@ -16,6 +16,38 @@ test('builds the example form in the order of the callback calls', () => {
   expect(actual).toBe(expected.trimEnd());
 });
 
+test('keeps label options on the label and defaults the submit text to Save', () => {
+  const expected = readFileSync(
+    new URL('./__fixtures__/custom-label.html', import.meta.url),
+    'utf8',
+  );
+
+  const actual = HexletCode.formFor(template, { method: 'post' }, (form) => {
+    form.input('job', { label: 'Profession', labelHtml: { class: 'label-lg' } });
+    form.submit();
+  });
+
+  expect(actual).toBe(expected.trimEnd());
+});
+
+test('escapes label text and attributes independently of field attributes', () => {
+  const actual = HexletCode.formFor(template, {}, (form) => {
+    form.input('job', {
+      as: 'textarea',
+      label: 'Role & <team>',
+      labelHtml: { title: '"Position"', class: 'caption' },
+      class: 'description',
+    });
+  });
+
+  expect(actual).toContain(
+    '<label for="job" title="&quot;Position&quot;" class="caption">Role &amp; &lt;team&gt;</label>',
+  );
+  expect(actual).toContain(
+    '<textarea cols="20" rows="40" name="job" class="description">hexlet</textarea>',
+  );
+});
+
 test('adds custom attributes to a text field', () => {
   const expected = readFileSync(
     new URL('./__fixtures__/text-fields.html', import.meta.url),
@@ -43,7 +75,7 @@ test.each([
   ],
 ])('renders a textarea with %s', (_description, options, expected) => {
   expect(HexletCode.formFor(template, { url: '#' }, (form) => form.input('job', options))).toBe(
-    `<form action="#" method="post">\n  ${expected}\n</form>`,
+    `<form action="#" method="post">\n  <label for="job">Job</label>\n  ${expected}\n</form>`,
   );
 });
 
@@ -80,6 +112,7 @@ test('escapes field names and values in textareas and attributes', () => {
   });
 
   expect(actual).toMatch(/^<form action="#" method="post">/);
+  expect(actual).toContain('<label for="job&amp;level">Job&amp;level</label>');
   expect(actual).toContain(
     '<textarea cols="20" rows="40" name="job&amp;level">A &amp; B &lt; C</textarea>',
   );

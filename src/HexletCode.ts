@@ -1,4 +1,4 @@
-import Tag from './Tag.js';
+import Tag, { type Attributes } from './Tag.js';
 import escapeHtml from './escapeHtml.js';
 
 interface FormOptions {
@@ -8,43 +8,73 @@ interface FormOptions {
 
 interface InputOptions {
   as?: 'input' | 'textarea';
-  [attribute: string]: string | number | undefined;
+  label?: string;
+  labelHtml?: Attributes;
+  [attribute: string]: string | number | Attributes | undefined;
 }
 
+type Control =
+  | { kind: 'submit'; value: string }
+  | {
+      kind: 'input' | 'textarea';
+      name: string;
+      value: string;
+      label: string;
+      labelHtml: Attributes;
+      attributes: Attributes;
+    };
+
 class FormBuilder<Template extends object> {
-  private readonly tags: Tag[] = [];
+  readonly controls: Control[] = [];
 
   constructor(private readonly template: Template) {}
 
-  input(name: string, { as = 'input', ...overrides }: InputOptions = {}): void {
+  input(name: string, options: InputOptions = {}): void {
     if (!(name in this.template)) {
       throw new Error(`Field '${name}' does not exist in the template.`);
     }
 
-    const value = String(this.template[name as keyof Template] ?? '');
-    const attributes = Object.fromEntries(
-      Object.entries(overrides).filter(
-        (entry): entry is [string, string | number] => entry[1] !== undefined,
-      ),
-    );
-    const field =
-      as === 'textarea'
-        ? new Tag('textarea', { cols: 20, rows: 40, name, ...attributes }, escapeHtml(value))
-        : new Tag('input', { name, type: 'text', value, ...attributes });
+    const {
+      as = 'input',
+      label = name.charAt(0).toUpperCase() + name.slice(1),
+      labelHtml = {},
+      ...overrides
+    } = options;
+    const attributes: Attributes = {};
+    for (const [key, value] of Object.entries(overrides)) {
+      if (typeof value === 'string' || typeof value === 'number') {
+        attributes[key] = value;
+      }
+    }
 
-    this.tags.push(field);
+    this.controls.push({
+      kind: as,
+      name,
+      value: String(this.template[name as keyof Template] ?? ''),
+      label,
+      labelHtml: { ...labelHtml },
+      attributes,
+    });
   }
 
-  submit(value: string): void {
-    this.tags.push(new Tag('input', { type: 'submit', value }));
+  submit(value = 'Save'): void {
+    this.controls.push({ kind: 'submit', value });
+  }
+}
+
+function renderControl(control: Control): Tag[] {
+  if (control.kind === 'submit') {
+    return [new Tag('input', { type: 'submit', value: control.value })];
   }
 
-  render(url: string, method: string): string {
-    const lines = this.tags.map((tag) => `  ${tag}`);
-    const content = lines.length > 0 ? `\n${lines.join('\n')}\n` : '';
+  const { name, value, label, labelHtml, attributes } = control;
+  const caption = new Tag('label', { for: name, ...labelHtml }, escapeHtml(label));
+  const field =
+    control.kind === 'textarea'
+      ? new Tag('textarea', { cols: 20, rows: 40, name, ...attributes }, escapeHtml(value))
+      : new Tag('input', { name, type: 'text', value, ...attributes });
 
-    return new Tag('form', { action: url, method }, content).toString();
-  }
+  return [caption, field];
 }
 
 export default class HexletCode {
@@ -56,6 +86,8 @@ export default class HexletCode {
     const form = new FormBuilder(template);
     build?.(form);
 
-    return form.render(url, method);
+    const lines = form.controls.flatMap(renderControl).map((tag) => `  ${tag}`);
+    const content = lines.length > 0 ? `\n${lines.join('\n')}\n` : '';
+    return new Tag('form', { action: url, method }, content).toString();
   }
 }
