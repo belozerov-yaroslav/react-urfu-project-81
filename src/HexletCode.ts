@@ -86,8 +86,7 @@ export default class HexletCode {
     const form = new FormBuilder(template);
     build?.(form);
 
-    const lines = form.controls.flatMap(renderControl).map((tag) => `  ${tag}`);
-    const content = lines.length > 0 ? `\n${lines.join('\n')}\n` : '';
-    return new Tag('form', { action: url, method }, content).toString();
+    const content = form.controls.flatMap(renderControl).join('');
+    return new Tag('form', { method, action: url }, content).toString();
   }
 }

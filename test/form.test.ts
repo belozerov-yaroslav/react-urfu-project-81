@@ -75,7 +75,7 @@ test.each([
   ],
 ])('renders a textarea with %s', (_description, options, expected) => {
   expect(HexletCode.formFor(template, { url: '#' }, (form) => form.input('job', options))).toBe(
-    `<form action="#" method="post">\n  <label for="job">Job</label>\n  ${expected}\n</form>`,
+    `<form method="post" action="#"><label for="job">Job</label>${expected}</form>`,
   );
 });
 
@@ -92,15 +92,15 @@ test('supports explicit input attributes and falls back for undefined options', 
 });
 
 test.each([
-  ['default attributes', {}, '<form action="#" method="post"></form>'],
-  ['a custom URL', { url: '/users' }, '<form action="/users" method="post"></form>'],
-  ['an explicit method', { method: 'get' }, '<form action="#" method="get"></form>'],
+  ['default attributes', {}, '<form method="post" action="#"></form>'],
+  ['a custom URL', { url: '/users' }, '<form method="post" action="/users"></form>'],
+  ['an explicit method', { method: 'get' }, '<form method="get" action="#"></form>'],
 ])('renders an empty form with %s', (_description, options, expected) => {
   expect(HexletCode.formFor(template, options, () => undefined)).toBe(expected);
 });
 
 test('uses defaults when options and callback are omitted', () => {
-  expect(HexletCode.formFor(template)).toBe('<form action="#" method="post"></form>');
+  expect(HexletCode.formFor(template)).toBe('<form method="post" action="#"></form>');
 });
 
 test('escapes field names and values in textareas and attributes', () => {
@@ -111,7 +111,7 @@ test('escapes field names and values in textareas and attributes', () => {
     form.submit('Save & close');
   });
 
-  expect(actual).toMatch(/^<form action="#" method="post">/);
+  expect(actual).toMatch(/^<form method="post" action="#">/);
   expect(actual).toContain('<label for="job&amp;level">Job&amp;level</label>');
   expect(actual).toContain(
     '<textarea cols="20" rows="40" name="job&amp;level">A &amp; B &lt; C</textarea>',
